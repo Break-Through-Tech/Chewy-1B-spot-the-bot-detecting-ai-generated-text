@@ -14,13 +14,13 @@ Beyond classification accuracy, we investigated how well these models generalize
 
 | Name              | GitHub Handle   | Contribution                                                                                                                                                                                                           |
 |-------------------|-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Abdulahi Oyebanji | @abdulahi-banji |                                                                                                                                                                                                                        |
-| Austin Xu         | @austxu         |                                                                                                                                                                                                                        |
-| Matthew Han       | @matthewjyhan   |                                                                                                                                                                                                                        |
-| Angelina Yeh      | @AngelinaY17    |                                                                                                                                                                                                                        |
-| Leah Torres       | @lctorr         |                                                                                                                                                                                                                        |
+| Abdulahi Oyebanji | @abdulahi-banji | Exploratory data analysis, TF-IDF SVM                                                                                                                                                                                  |
+| Austin Xu         | @austxu         | TF-IDF feature engineering, TF-IDF Logistic regression                                                                                                                                                                 |
+| Matthew Han       | @matthewjyhan   | Dataset cleaning, TF-IDF Multinomial Naive Baye                                                                                                                                                                        |
+| Angelina Yeh      | @AngelinaY17    | Project contributions                                                                                                                                                                                                  |
+| Leah Torres       | @lctorr         | Project contributions                                                                                                                                                                                                  |
 | Allyson Keightley | @akeight        | Project organization, dataset splitting and preparation, model development (FFNN, sentence embeddings, RoBERTa), hyperparameter tuning, cross-domain and external dataset evaluation, and demo development/deployment. |
-| Brian Casio       | @briancasio     |                                                                                                                                                                                                                        |
+| Saim              | @SaimM2007      | TF-IDF KNN                                                                                                                                                                                                             |
 
 
 ---
@@ -36,9 +36,12 @@ Beyond classification accuracy, we investigated how well these models generalize
 - Evaluated model generalization using a modern external dataset containing ChatGPT, Claude, and Gemini-generated text, including domain-level analysis to identify model strengths and limitations.
 
 - Built a lightweight, full-stack web application using Next.js and FastAPI to demonstrate AI-generated text detection through an interactive interface.
+- <a href="https://spot-the-bot-btt.vercel.app">View demo here</a>
 
 <p align="center">
-  <img src="./docs/images/demo.png" alt="Spot the Bot web application showing the interactive sample notebook" width="850">
+  <a href="https://spot-the-bot-btt.vercel.app">
+    <img src="./docs/images/demo.png" alt="Spot the Bot web application showing the interactive sample notebook" width="850">
+  </a>  
 </p>
 
 ---
