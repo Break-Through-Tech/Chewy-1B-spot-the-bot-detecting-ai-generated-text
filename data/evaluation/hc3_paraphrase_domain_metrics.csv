@@ -1,0 +1,6 @@
+model,source,original,original_clean,light,heavy
+TF-IDF FFNN,finance,1.0,1.0,0.967,0.433
+TF-IDF FFNN,medicine,1.0,1.0,1.0,0.567
+TF-IDF FFNN,open_qa,0.966,0.931,0.655,0.103
+TF-IDF FFNN,reddit_eli5,1.0,1.0,0.8,0.033
+TF-IDF FFNN,wiki_csai,0.967,0.967,0.8,0.1
