@@ -1,6 +1,46 @@
 model,source,original,original_clean,light,heavy
+Embeddings FFNN,finance,0.933,0.933,0.933,0.733
+Embeddings FFNN,medicine,0.933,0.933,0.933,0.767
+Embeddings FFNN,open_qa,0.759,0.724,0.69,0.655
+Embeddings FFNN,reddit_eli5,0.967,0.933,0.933,0.367
+Embeddings FFNN,wiki_csai,0.833,0.833,0.867,0.6
+Embeddings Linear SVM,finance,0.967,0.967,0.967,0.567
+Embeddings Linear SVM,medicine,0.967,0.967,0.967,0.733
+Embeddings Linear SVM,open_qa,0.724,0.69,0.655,0.621
+Embeddings Linear SVM,reddit_eli5,0.933,0.9,0.9,0.5
+Embeddings Linear SVM,wiki_csai,0.833,0.833,0.833,0.633
+Embeddings Logistic Regression,finance,0.9,0.9,0.933,0.6
+Embeddings Logistic Regression,medicine,0.933,0.933,0.933,0.733
+Embeddings Logistic Regression,open_qa,0.724,0.655,0.586,0.552
+Embeddings Logistic Regression,reddit_eli5,0.933,0.9,0.9,0.5
+Embeddings Logistic Regression,wiki_csai,0.867,0.867,0.867,0.633
+RoBERTa,finance,1.0,1.0,1.0,0.8
+RoBERTa,medicine,1.0,1.0,1.0,0.933
+RoBERTa,open_qa,1.0,1.0,1.0,0.862
+RoBERTa,reddit_eli5,1.0,1.0,1.0,0.867
+RoBERTa,wiki_csai,1.0,1.0,1.0,0.8
 TF-IDF FFNN,finance,1.0,1.0,0.967,0.433
 TF-IDF FFNN,medicine,1.0,1.0,1.0,0.567
 TF-IDF FFNN,open_qa,0.966,0.931,0.655,0.103
 TF-IDF FFNN,reddit_eli5,1.0,1.0,0.8,0.033
 TF-IDF FFNN,wiki_csai,0.967,0.967,0.8,0.1
+TF-IDF KNN,finance,1.0,1.0,1.0,0.933
+TF-IDF KNN,medicine,1.0,1.0,1.0,1.0
+TF-IDF KNN,open_qa,0.966,0.966,0.828,0.586
+TF-IDF KNN,reddit_eli5,0.967,0.967,0.9,0.3
+TF-IDF KNN,wiki_csai,0.967,0.967,0.933,0.667
+TF-IDF Linear SVM,finance,1.0,1.0,0.933,0.333
+TF-IDF Linear SVM,medicine,1.0,1.0,1.0,0.3
+TF-IDF Linear SVM,open_qa,0.966,0.966,0.586,0.103
+TF-IDF Linear SVM,reddit_eli5,1.0,1.0,0.8,0.033
+TF-IDF Linear SVM,wiki_csai,0.967,0.967,0.767,0.067
+TF-IDF Logistic Regression,finance,1.0,1.0,0.933,0.4
+TF-IDF Logistic Regression,medicine,1.0,1.0,1.0,0.433
+TF-IDF Logistic Regression,open_qa,0.966,0.966,0.655,0.034
+TF-IDF Logistic Regression,reddit_eli5,1.0,1.0,0.833,0.033
+TF-IDF Logistic Regression,wiki_csai,0.967,0.967,0.8,0.067
+TF-IDF Multinomial Naive Bayes,finance,1.0,1.0,1.0,0.667
+TF-IDF Multinomial Naive Bayes,medicine,1.0,1.0,1.0,0.933
+TF-IDF Multinomial Naive Bayes,open_qa,0.966,0.931,0.759,0.31
+TF-IDF Multinomial Naive Bayes,reddit_eli5,0.8,0.767,0.7,0.167
+TF-IDF Multinomial Naive Bayes,wiki_csai,0.967,0.967,0.9,0.6

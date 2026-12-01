@@ -173,4 +173,39 @@ python scripts/paraphrase_eval.py validate --filled data/evaluation/paraphrase_f
 
 Steps 1, 2, 4 and 5 are deterministic. Step 3 depends on ChatGPT and will not reproduce the exact same wording, which is why the finished CSV is committed as the fixed evaluation set.
 
+## 7. Expanded Model Evaluation
+
+The initial robustness evaluation focused on the deployed
+TF-IDF FFNN. The evaluation was subsequently expanded to
+all nine trained detectors using the same fixed dataset.
+
+- 149 original AI-generated responses
+- Four evaluation conditions
+- 596 evaluation samples per model
+- Nine trained detectors
+- 5,364 total predictions
+
+All nine models achieved 100% prediction agreement on
+original responses compared with the saved HC3 test
+predictions.
+
+### Evaluation Artifacts
+
+- `hc3_paraphrase_robustness.ipynb`: Comparative evaluation
+- `hc3_paraphrase_predictions.csv`: Individual predictions
+- `hc3_paraphrase_metrics.csv`: Recall and score summaries
+- `hc3_paraphrase_domain_metrics.csv`: Domain-level recall
+- `hc3_paraphrase_failure_summary.csv`: Paired detection outcomes
+
+### Interpretation
+
+RoBERTa demonstrated the highest recall under heavy
+paraphrasing (85.2%), followed by TF-IDF KNN (69.8%).
+
+These results demonstrate that robustness varies across
+both feature representations and classifier architectures.
+However, because the dataset contains exclusively
+AI-generated responses, the results cannot establish
+overall detection superiority or human false-positive rates.
+
 
