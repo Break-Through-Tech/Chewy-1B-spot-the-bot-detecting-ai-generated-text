@@ -1,0 +1,10 @@
+model,original_detected,cleaned_detected,light_detected,heavy_detected,detections_lost,detections_gained
+Embeddings FFNN,132,130,130,93,40,1
+Embeddings Linear SVM,132,130,129,91,42,1
+Embeddings Logistic Regression,130,127,126,90,40,0
+RoBERTa,149,149,149,127,22,0
+TF-IDF FFNN,147,146,126,37,110,0
+TF-IDF KNN,146,146,139,104,42,0
+TF-IDF Linear SVM,147,147,122,25,122,0
+TF-IDF Logistic Regression,147,147,126,29,118,0
+TF-IDF Multinomial Naive Bayes,141,139,130,80,61,0
