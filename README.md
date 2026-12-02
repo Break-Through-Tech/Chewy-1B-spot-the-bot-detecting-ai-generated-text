@@ -44,7 +44,7 @@ We also evaluated all nine trained detectors under varying levels of paraphrasin
 
 <p align="center">
   <a href="https://spot-the-bot-btt.vercel.app">
-    <img src="./frontend/src/app/api/opengraph-image.png" alt="Spot the Bot web application showing the interactive sample notebook" width="850">
+    <img src="./frontend/src/app/opengraph-image.png" alt="Spot the Bot web application showing the interactive sample notebook" width="850">
   </a>  
 </p>
 
