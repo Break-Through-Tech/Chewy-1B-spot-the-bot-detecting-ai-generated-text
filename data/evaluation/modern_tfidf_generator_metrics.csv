@@ -7,6 +7,14 @@ TF-IDF Linear SVM,human,150,human_false_positive_rate,0.006666666666666667
 TF-IDF Linear SVM,chatgpt,150,ai_recall,0.013333333333333334
 TF-IDF Linear SVM,claude,150,ai_recall,0.09333333333333334
 TF-IDF Linear SVM,gemini,150,ai_recall,0.0
+TF-IDF Multinomial Naive Bayes,human,150,human_false_positive_rate,0.02
+TF-IDF Multinomial Naive Bayes,chatgpt,150,ai_recall,0.35333333333333333
+TF-IDF Multinomial Naive Bayes,claude,150,ai_recall,0.08666666666666667
+TF-IDF Multinomial Naive Bayes,gemini,150,ai_recall,0.3
+TF-IDF KNN,human,150,human_false_positive_rate,0.18
+TF-IDF KNN,chatgpt,150,ai_recall,0.35333333333333333
+TF-IDF KNN,claude,150,ai_recall,0.3
+TF-IDF KNN,gemini,150,ai_recall,0.21333333333333335
 TF-IDF FFNN,human,150,human_false_positive_rate,0.0
 TF-IDF FFNN,chatgpt,150,ai_recall,0.04
 TF-IDF FFNN,claude,150,ai_recall,0.03333333333333333

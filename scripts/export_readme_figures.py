@@ -125,6 +125,8 @@ plt.rcParams.update({
 MODEL_ORDER = [
     "RoBERTa",
     "TF-IDF FFNN",
+    "TF-IDF Multinomial Naive Bayes",
+    "TF-IDF KNN",
     "TF-IDF Linear SVM",
     "TF-IDF Logistic Regression",
     "Embeddings FFNN",
@@ -135,13 +137,14 @@ MODEL_ORDER = [
 SHORT_NAMES = {
     "RoBERTa": "RoBERTa",
     "TF-IDF FFNN": "TF-IDF FFNN",
+    "TF-IDF Multinomial Naive Bayes": "TF-IDF Naive Bayes",
+    "TF-IDF KNN": "TF-IDF KNN",
     "TF-IDF Linear SVM": "TF-IDF SVM",
     "TF-IDF Logistic Regression": "TF-IDF LR",
     "Embeddings FFNN": "Embedding FFNN",
     "Embeddings Linear SVM": "Embedding SVM",
     "Embeddings Logistic Regression": "Embedding LR",
 }
-
 
 def save_figure(fig, filename):
     path = OUTPUT / filename
@@ -169,7 +172,7 @@ def load_csv(filename):
 
 def plot_hc3_vs_modern():
     hc3 = load_csv("hc3_model_metrics.csv")
-    modern = load_csv("modern_seven_model_comparison.csv")
+    modern = load_csv("modern_nine_model_comparison.csv")
 
     if hc3 is None or modern is None:
         return
@@ -191,7 +194,7 @@ def plot_hc3_vs_modern():
     y = np.arange(len(models))
     height = 0.34
 
-    fig, ax = plt.subplots(figsize=(11, 6.5))
+    fig, ax = plt.subplots(figsize=(11, 8))
 
     ax.barh(
         y - height / 2,
@@ -271,6 +274,18 @@ def plot_distribution_shift_confusion_matrices():
             "modern_file": "modern_tfidf_predictions.csv",
             "prediction_col": "tf_idf_ffnn_prediction",
             "output": "tfidf_ffnn_hc3_vs_modern_confusion.png",
+        },
+        {
+            "name": "TF-IDF Multinomial Naive Bayes",
+            "modern_file": "modern_tfidf_predictions.csv",
+            "prediction_col": "tf_idf_multinomial_naive_bayes_prediction",
+            "output": "tfidf_nb_hc3_vs_modern_confusion.png",
+        },
+        {
+            "name": "TF-IDF KNN",
+            "modern_file": "modern_tfidf_predictions.csv",
+            "prediction_col": "tf_idf_knn_prediction",
+            "output": "tfidf_knn_hc3_vs_modern_confusion.png",
         },
     ]
 
@@ -445,18 +460,16 @@ def plot_modern_roc():
         "Embeddings Logistic Regression": (
             embeddings, "embeddings_logistic_regression_score"
         ),
+        "TF-IDF Multinomial Naive Bayes": (
+            tfidf, "tf_idf_multinomial_naive_bayes_score"
+        ),
+        "TF-IDF KNN": (
+            tfidf, "tf_idf_knn_score"
+        ),
     }
 
     # Use the same model colors in both plots
-    colors = {
-        "RoBERTa": "#7DA9D9",
-        "TF-IDF FFNN": "#8BCF9B",
-        "TF-IDF Linear SVM": "#E8B45B",
-        "TF-IDF Logistic Regression": "#D99A5B",
-        "Embeddings FFNN": "#A98BCC",
-        "Embeddings Linear SVM": "#C6A0DC",
-        "Embeddings Logistic Regression": "#9074B5",
-    }
+    colors = MODEL_COLORS
 
     # Two evaluation subsets
     subsets = [
@@ -472,7 +485,7 @@ def plot_modern_roc():
 
     fig, axes = plt.subplots(
         1, 2,
-        figsize=(15, 6),
+        figsize=(17, 7),
         sharex=True,
         sharey=True,
         facecolor="white",
@@ -838,6 +851,66 @@ def plot_length_performance():
     print("\nAnswer-length evaluation:")
     print(metrics.to_string(index=False))
 
+# ---------------------------------------------------------
+# 6. HC3 Modern domain heatmaps
+# ---------------------------------------------------------
+
+def plot_modern_domain_heatmaps():
+    metrics = load_csv("modern_domain_metrics.csv")
+
+    if metrics is None:
+        return
+
+    plot_metrics = [
+        ("macro_f1", "Macro F1", "YlGnBu"),
+        ("roc_auc", "ROC-AUC", "YlGnBu"),
+        ("ai_recall", "AI Recall", "YlGnBu"),
+        ("human_fpr", "Human False-Positive Rate", "YlOrRd"),
+    ]
+
+    fig, axes = plt.subplots(2, 2, figsize=(19, 11))
+
+    for ax, (metric, title, cmap) in zip(
+        axes.flat, plot_metrics
+    ):
+        pivot = (
+            metrics.pivot(
+                index="model",
+                columns="domain",
+                values=metric,
+            )
+            .reindex(MODEL_ORDER)
+        )
+
+        pivot.index = [SHORT_NAMES[m] for m in pivot.index]
+
+        sns.heatmap(
+            pivot,
+            annot=True,
+            fmt=".2f",
+            cmap=cmap,
+            vmin=0,
+            vmax=1,
+            linewidths=0.5,
+            ax=ax,
+        )
+
+        ax.set_title(title, fontweight="bold", pad=12)
+        ax.set_xlabel("")
+        ax.set_ylabel("")
+        ax.tick_params(axis="y", rotation=0)
+        ax.tick_params(axis="x", rotation=0)
+
+    fig.suptitle(
+        "Modern External Evaluation — Domain-Level Performance",
+        fontsize=17,
+        fontweight="bold",
+    )
+
+    fig.tight_layout()
+
+    save_figure(fig, "modern_domain_heatmaps.png")
+
 
 # ---------------------------------------------------------
 # Run all exports
@@ -851,6 +924,7 @@ def main():
     plot_modern_roc()
     plot_modern_score_distributions()
     plot_length_performance()
+    plot_modern_domain_heatmaps()
 
     print("\nFinished.")
     print(f"Output directory: {OUTPUT}")
