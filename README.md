@@ -29,17 +29,16 @@ We also evaluated all nine trained detectors under varying levels of paraphrasin
 
 ## 🎯 **Project Highlights**
 
-- Developed an AI-generated text detection solution to support Chewy's vendor vetting process, helping assess the authenticity of vendor-submitted content and inform more reliable screening decisions.
+- Developed and evaluated nine AI-text classifiers using TF-IDF, pretrained sentence embeddings, and a fine-tuned RoBERTa transformer.
 
-- Built and evaluated classical machine learning, feed-forward neural network, sentence-embedding, and fine-tuned RoBERTa models to distinguish AI-generated text from human-written text.
+- Achieved **99.27% accuracy, 0.9917 macro F1, and 0.9999 ROC-AUC** with a fine-tuned RoBERTa transformer on the held-out [Human ChatGPT Comparison Corpus (HC3)](https://huggingface.co/datasets/Hello-SimpleAI/HC3) test set.
 
-- Achieved approximately 99% validation accuracy with a TF-IDF feed-forward neural network, demonstrating strong classification performance on the original dataset.
+- Evaluated paraphrasing robustness across all nine classifiers, with RoBERTa retaining 85.2% AI recall under heavy paraphrasing.
 
-- Evaluated model generalization using a modern external dataset containing ChatGPT, Claude, and Gemini-generated text, including domain-level analysis to identify model strengths and limitations.
-
-- Conducted a comparative paraphrasing robustness evaluation across all nine trained detectors using 149 AI-generated responses across five domains and four evaluation conditions.
+- Investigated generalization to modern AI-generated text, revealing distinct performance trade-offs across model architectures and feature representations.
 
 - Built a lightweight, full-stack web application using Next.js and FastAPI to demonstrate AI-generated text detection through an interactive interface.
+
 - <a href="https://spot-the-bot-btt.vercel.app">View demo here</a>
 
 <p align="center">
@@ -245,54 +244,124 @@ All nine trained classifiers were evaluated on the same held-out HC3 test set (1
 
 ### Modern External Dataset Evaluation
 
-Seven classifiers were evaluated on an independent dataset of 600 modern responses from human writers and three AI generators: ChatGPT, Claude, and Gemini.
+All nine classifiers were evaluated on an independent dataset
+of 600 modern responses, consisting of 150 human-written
+responses and 150 responses each from ChatGPT, Claude, and Gemini.
 
-This experiment assesses generalization beyond the original HC3 training distribution.
-
+This experiment assesses generalization beyond the original
+HC3 training distribution.
 
 ![Comparison of model macro F1 scores on HC3 and modern external data](./docs/images/results/hc3_vs_modern_macro_f1.png)
 
-**Understanding the comparison:** This chart shows how well each model identifies human-written versus AI-generated text on two different datasets. Macro F1 measures how well a model balances correct predictions across both categories, with scores closer to 1.0 indicating better performance. While the models performed exceptionally well on the original HC3 test set, their scores dropped significantly when evaluated on newer AI-generated responses from ChatGPT, Claude, and Gemini. This demonstrates **dataset distribution shift**: patterns the models learned from older examples did not transfer reliably to newer content.
+All nine classifiers experienced substantial performance
+degradation when evaluated on modern responses, highlighting
+the challenges of dataset distribution shift.
 
 | Model | Accuracy | Macro F1 | ROC-AUC | Human FPR | AI Recall |
 |---|---:|---:|---:|---:|---:|
 | RoBERTa | 32.00% | 0.2989 | 0.7088 | 1.33% | 9.78% |
-| TF-IDF FFNN | 26.83% | 0.2268 | **0.8574** | **0.00%** | **2.44%** |
+| TF-IDF FFNN | 26.83% | 0.2268 | **0.8574** | **0.00%** | 2.44% |
+| TF-IDF Multinomial Naive Bayes | **43.00%** | **0.4279** | 0.8572 | 2.00% | 24.67% |
+| TF-IDF KNN | 42.17% | 0.4216 | 0.6370 | 18.00% | **28.89%** |
 | TF-IDF Linear SVM | 27.50% | 0.2375 | 0.7348 | 0.67% | 3.56% |
 | TF-IDF Logistic Regression | 27.67% | 0.2410 | 0.7369 | 1.33% | 4.00% |
 | Embeddings FFNN | 30.50% | 0.2886 | 0.5493 | 8.67% | 10.22% |
 | Embeddings Linear SVM | 37.50% | 0.3744 | 0.5295 | 18.67% | 22.89% |
-| **Embeddings Logistic Regression** | **38.33%** | **0.3828** | 0.5438 | 17.33% | **23.56%** |
-
-
-**TF-IDF FFNN — HC3 vs. Modern External Dataset**
-
-![TF-IDF FFNN confusion matrices comparing HC3 and modern external evaluation](./docs/images/results/tfidf_ffnn_hc3_vs_modern_confusion.png)
-
-The selected model performed strongly on HC3 but misclassified 439 of 450 modern AI-generated responses as human, demonstrating a substantial decline in AI detection recall.
-
+| Embeddings Logistic Regression | 38.33% | 0.3828 | 0.5438 | 17.33% | 23.56% |
 
 **ROC Curves — Modern External Evaluation**
 
-![ROC curves comparing seven classifiers on modern external data](./docs/images/results/modern_roc_curves.png)
+![ROC curves comparing nine classifiers on modern external data](./docs/images/results/modern_roc_curves.png)
 
-**Comparing Modern AI Detection:** These ROC curves compare how effectively seven classifiers distinguish human-written responses from AI-generated content across two evaluation settings. The left panel includes ChatGPT, Claude, and Gemini, while the right focuses exclusively on modern ChatGPT. This comparison helps determine whether poor generalization extends beyond differences between AI providers.
+The ROC curves compare model discrimination across two
+evaluation settings: all three modern AI generators (ChatGPT, Claude, and Gemini) and
+a balanced subset containing only human-written and
+modern ChatGPT responses.
 
-Despite poor classification performance at its original decision threshold, the TF-IDF FFNN achieved the highest ROC-AUC (0.8574) on the full modern dataset. This suggests that its prediction scores retain useful ranking information, even though the model rarely identifies modern AI-generated responses correctly at its existing threshold.
-
-**Baseline comparison:** A majority-class classifier that always predicts AI would achieve 75% accuracy on the full modern dataset. All seven models fall below this baseline, highlighting the substantial decline in classification performance under distribution shift.
+TF-IDF FFNN and Multinomial Naive Bayes achieved nearly
+identical ROC-AUC scores on the full modern dataset,
+suggesting that both retain useful discriminatory information
+despite limited classification performance at their existing
+decision thresholds.
 
 **Key findings:**
 
-- **Significant performance degradation:** All seven classifiers experienced substantial declines in classification performance compared with their original HC3 results.
-- **Highest accuracy:** Embeddings Logistic Regression achieved the highest modern accuracy (38.33%), but with a relatively high human false-positive rate (17.33%).
-- **Poor detection of modern AI:** The TF-IDF FFNN detected only 11 of 450 AI-generated responses (2.44% AI recall) across ChatGPT, Claude, and Gemini, despite correctly identifying all 150 human-written responses.
-- **Poor generalization persists on ChatGPT alone:** On the balanced subset of 150 human-written and 150 modern ChatGPT-generated responses, the TF-IDF FFNN achieved 52.00% accuracy but detected only 6 of 150 ChatGPT responses (4.00% AI recall). This demonstrates that the performance decline is not limited to comparisons across different AI providers, although other dataset differences may contribute.
+- **Performance degradation:** All nine classifiers experienced
+  substantial declines compared with their original HC3 results.
 
-**Important:** The full modern dataset contains 75% AI-generated responses, while the ChatGPT-only subset contains 50%. Accuracy should therefore be interpreted alongside macro F1, ROC-AUC, and class-specific recall when comparing these evaluations.
+- **Highest accuracy and macro F1:** Multinomial Naive Bayes
+  achieved 43.00% accuracy and 0.4279 macro F1, while
+  maintaining a relatively low human false-positive rate of 2.00%.
 
-**Source:** [Modern model comparison notebook](notebooks/evaluation/modern_model_comparison.ipynb) | [Saved external metrics](data/evaluation/modern_seven_model_comparison.csv)
+- **Highest AI recall:** KNN detected 28.89% of modern
+  AI-generated responses but incorrectly flagged 18.00%
+  of human-written responses.
 
+- **Strong ranking, weak classification:** The TF-IDF FFNN
+  achieved the highest ROC-AUC (0.8574), yet detected only
+  11 of 450 modern AI-generated responses at its original
+  classification threshold.
+
+- **Modern ChatGPT generalization:** Multinomial Naive Bayes
+  achieved a ROC-AUC of 0.9216 on the balanced ChatGPT-only
+  subset, followed by TF-IDF FFNN at 0.8981.
+
+- **Sentence embeddings:** All three embedding classifiers
+  achieved ROC-AUC scores close to the random-ranking baseline
+  on the full modern dataset.
+
+**Baseline comparison:** A majority-class classifier that
+always predicts AI would achieve 75% accuracy. All nine
+models fall below this baseline.
+
+These findings demonstrate that no single classifier consistently
+outperforms the alternatives across every evaluation condition.
+
+**Source:** [Modern model comparison notebook](notebooks/evaluation/modern_model_comparison.ipynb) |
+[Saved external metrics](data/evaluation/modern_nine_model_comparison.csv)
+
+
+#### Modern Domain-Level Evaluation
+
+All nine classifiers were evaluated across five subject areas
+within the modern external dataset. Each domain contains
+120 responses: 30 human-written and 90 AI-generated.
+
+| Domain | Human | AI | Total |
+|---|---:|---:|---:|
+| Biology | 30 | 90 | 120 |
+| Finance | 30 | 90 | 120 |
+| General | 30 | 90 | 120 |
+| Medicine | 30 | 90 | 120 |
+| Science | 30 | 90 | 120 |
+| **Total** | **150** | **450** | **600** |
+
+![Modern domain-level macro F1, ROC-AUC, AI recall, and human false-positive rates](./docs/images/results/modern_domain_heatmaps.png)
+
+**Key findings:**
+
+- **Finance:** Multinomial Naive Bayes achieved 61.11% AI
+  recall and a ROC-AUC of 0.9104, with a human false-positive
+  rate of 6.67%.
+
+- **KNN trade-off:** KNN achieved 82.22% AI recall in finance
+  but incorrectly classified 53.33% of human responses as AI.
+
+- **Medicine:** Multinomial Naive Bayes achieved 33.33% AI
+  recall with a human false-positive rate of 3.33%.
+
+- **Threshold sensitivity:** TF-IDF FFNN maintained ROC-AUC
+  scores between 0.7926 and 0.9089 across the five domains,
+  despite consistently low AI recall at its existing threshold.
+
+These results demonstrate that generalization varies across
+both model architecture and subject area.
+
+**Limitation:** Each domain contains only 30 human responses.
+A single additional false positive changes the domain-specific
+human false-positive rate by approximately 3.33 percentage points.
+
+**Source:** [Modern domain metrics](data/evaluation/modern_domain_metrics.csv)
 
 ### HC3 Domain-Specific Evaluation
 
@@ -487,9 +556,9 @@ be attributed to answer length alone.
 
 ## 🚀 Next Steps
 
-While our models achieved strong classification performance on the original HC3 dataset, external evaluations revealed limitations in generalizing to modern AI-generated text. The HC3 dataset, released in 2023, primarily contains responses from early ChatGPT models and may not adequately represent the capabilities, writing styles, and linguistic patterns of newer large language models.
+While our models achieved strong classification performance on the original HC3 dataset, paraphrasing and external evaluations revealed substantial differences in robustness and generalization across model architectures.
 
-Our modern dataset drift evaluation demonstrated that the models were more effective at identifying human-written text than detecting AI-generated responses from newer models. These findings highlight the importance of evaluating model robustness beyond the original training distribution.
+These findings highlight the limitations of relying on historical training data and conventional test metrics alone. Future research should focus on improving detection reliability across paraphrased content, evolving language models, and diverse writing styles while minimizing human false positives.
 
 ### Future Improvements and Research
 
