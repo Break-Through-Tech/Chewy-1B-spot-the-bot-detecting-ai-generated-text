@@ -53,8 +53,6 @@ export default function Home() {
   }
 
   // Prediction calculations
-  const aiPercentage = result ? (result.ai_score * 100).toFixed(1) : "0";
-
   const confidence = result
     ? result.prediction === "AI"
       ? result.ai_score
@@ -290,10 +288,7 @@ export default function Home() {
                     </div>
 
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-[0.15em] text-neutral-600">
-                        Result
-                      </p>
-                      <h2 className="mt-2 text-2xl font-black italic tracking-tight lg:text-3xl xl:text-4xl">
+                      <h2 className="text-2xl font-black italic tracking-tight lg:text-3xl xl:text-4xl">
                         {result.prediction === "AI"
                           ? "AI-generated"
                           : "Human-written"}
@@ -331,9 +326,6 @@ export default function Home() {
                         }}
                       />
                     </div>
-                    <p className="mt-2 text-xs text-neutral-500">
-                      AI score: {aiPercentage}%
-                    </p>
                   </div>
                 </div>
 

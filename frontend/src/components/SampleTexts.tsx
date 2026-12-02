@@ -9,9 +9,30 @@ type SampleTextsProps = {
 
 type AnswerTab = "ai" | "human";
 
+const domains = [
+  { value: "reddit_eli5", label: "Reddit ELI5" },
+  { value: "finance", label: "Finance" },
+  { value: "medicine", label: "Medicine" },
+  { value: "open_qa", label: "Open Q&A" },
+  { value: "wiki_csai", label: "Computer Science & AI" },
+];
+
+const selectClassName =
+  "w-full appearance-none rounded-xl border border-gray-200 bg-white bg-no-repeat py-3 pl-4 pr-12 text-sm font-semibold text-gray-900";
+
+const selectChevron = {
+  backgroundImage:
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
+  backgroundPosition: "right 1rem center",
+  backgroundSize: "1rem",
+};
+
 export default function SampleTexts({ onSelectSample }: SampleTextsProps) {
   const [selectedQuestionId, setSelectedQuestionId] = useState(
     sampleQuestions[0].id
+  );
+  const [selectedDomain, setSelectedDomain] = useState(
+    sampleQuestions[0].source
   );
 
   const [activeTab, setActiveTab] = useState<AnswerTab>("ai");
@@ -19,11 +40,30 @@ export default function SampleTexts({ onSelectSample }: SampleTextsProps) {
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState("");
 
+  const filteredQuestions = sampleQuestions.filter(
+    (q) => q.source === selectedDomain
+  );
+
   // Find the currently selected question.
   const question = sampleQuestions.find((q) => q.id === selectedQuestionId)!;
 
   // Select the answer based on the active tab.
   const answer = question.answers[activeTab];
+
+  function changeDomain(domain: string) {
+    setSelectedDomain(domain);
+  
+    const firstQuestion = sampleQuestions.find(
+      (q) => q.source === domain
+    );
+  
+    if (firstQuestion) {
+      setSelectedQuestionId(firstQuestion.id);
+    }
+  
+    setCopied(false);
+    setCopyError("");
+  }
 
   function changeQuestion(id: number) {
     setSelectedQuestionId(id);
@@ -54,15 +94,36 @@ export default function SampleTexts({ onSelectSample }: SampleTextsProps) {
       <div className="mb-6">
         <h2 className="text-2xl font-bold">The sample notebook</h2>
         <p className="mt-2 text-sm text-gray-500">
-          One question. Two answers. Explore examples from our held-out HC3
-          test dataset.
+          One question. Two answers. Explore real examples across five domains from our held-out HC3 test dataset.
         </p>
       </div>
 
       {/* Notebook container */}
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white text-gray-900">
-        {/* Question selector */}
+        {/* Domain selector */}
         <div className="border-b border-gray-200 bg-gray-50 p-5 sm:p-6">
+        <label
+          htmlFor="sample-domain"
+          className="mb-2 block text-xs font-semibold uppercase tracking-widest text-gray-500"
+        >
+          Choose a domain
+        </label>
+
+        <select
+          id="sample-domain"
+          value={selectedDomain}
+          onChange={(e) => changeDomain(e.target.value)}
+          className={`mb-5 ${selectClassName}`}
+          style={selectChevron}
+        >
+          {domains.map((domain) => (
+            <option key={domain.value} value={domain.value}>
+              {domain.label}
+            </option>
+ 
+          ))}
+        </select>
+        {/* Question selector */}
           <label
             htmlFor="sample-question"
             className="mb-2 block text-xs font-semibold uppercase tracking-widest text-gray-500"
@@ -74,15 +135,10 @@ export default function SampleTexts({ onSelectSample }: SampleTextsProps) {
             id="sample-question"
             value={selectedQuestionId}
             onChange={(e) => changeQuestion(Number(e.target.value))}
-            className="w-full appearance-none rounded-xl border border-gray-200 bg-white bg-no-repeat py-3 pl-4 pr-12 text-sm font-semibold text-gray-900"
-            style={{
-              backgroundImage:
-                "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-              backgroundPosition: "right 1rem center",
-              backgroundSize: "1rem",
-            }}
+            className={selectClassName}
+            style={selectChevron}
           >
-            {sampleQuestions.map((q) => (
+            {filteredQuestions.map((q) => (
               <option key={q.id} value={q.id}>
                 {q.question}
               </option>
