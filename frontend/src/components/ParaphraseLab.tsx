@@ -5,6 +5,7 @@ import {
   paraphraseSamples,
   type ParaphraseLevel,
 } from "@/data/paraphraseSamples";
+import { domainRobustness } from "@/data/domainRobustness";
 
 const levels = [
   { value: 0, label: "Original" },
@@ -12,9 +13,36 @@ const levels = [
   { value: 2, label: "Heavily paraphrased" },
 ] as const;
 
+const domains = [
+  { value: "reddit_eli5", label: "Reddit ELI5" },
+  { value: "finance", label: "Finance" },
+  { value: "medicine", label: "Medicine" },
+  { value: "open_qa", label: "Open Q&A" },
+  { value: "wiki_csai", label: "Computer Science & AI" },
+];
+
+const selectClassName =
+  "w-full appearance-none rounded-xl border border-gray-200 bg-gray-50 bg-no-repeat py-3 pl-4 pr-12 text-sm font-bold text-gray-900";
+
+const selectChevron = {
+  backgroundImage:
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
+  backgroundPosition: "right 1rem center",
+  backgroundSize: "1rem",
+};
+
 export default function ParaphraseLab() {
   const [selectedId, setSelectedId] = useState(paraphraseSamples[0].id);
   const [level, setLevel] = useState<ParaphraseLevel>(0);
+  const [selectedDomain, setSelectedDomain] = useState(
+    paraphraseSamples[0].source
+  );
+  const domainStats =
+    domainRobustness[selectedDomain as keyof typeof domainRobustness];
+  
+  const filteredSamples = paraphraseSamples.filter(
+    (item) => item.source === selectedDomain
+  );
 
   const sample =
     paraphraseSamples.find((item) => item.id === selectedId) ??
@@ -23,7 +51,7 @@ export default function ParaphraseLab() {
   // Current passage and prediction data.
   const current = sample.variants[level];
 
-  const isAI = current.ai_score >= 0.5;
+  const isAI = current.prediction >= 1;
 
   const prediction = isAI ? "AI-generated" : "Human-written";
 
@@ -46,6 +74,18 @@ export default function ParaphraseLab() {
     setLevel(0);
   }
 
+  function changeDomain(domain: string) {
+    setSelectedDomain(domain);
+  
+    const firstSample = paraphraseSamples.find(
+      (item) => item.source === domain
+    );
+  
+    if (firstSample) {
+      changeSample(firstSample.id);
+    }
+  }
+
   return (
     <section id="paraphrase-lab">
       {/* Section heading */}
@@ -60,6 +100,28 @@ export default function ParaphraseLab() {
       <div className="rounded-2xl border border-gray-200 bg-white p-5 text-gray-900 sm:p-6">
         <div className="grid items-start gap-6 lg:grid-cols-2">
           <div className="min-w-0">
+            {/* Domain selector */}
+          <label
+            htmlFor="paraphrase-domain"
+            className="mb-2 block text-xs font-semibold uppercase tracking-widest text-gray-500"
+>
+              Choose a domain
+            </label>
+
+            <select
+              id="paraphrase-domain"
+              value={selectedDomain}
+              onChange={(e) => changeDomain(e.target.value)}
+              className={`mb-5 ${selectClassName}`}
+              style={selectChevron}
+            >
+              {domains.map((domain) => (
+                <option key={domain.value} value={domain.value}>
+                  {domain.label}
+                </option>
+              ))}
+            </select>
+
             {/* Sample selector */}
             <label
               htmlFor="paraphrase-sample"
@@ -72,15 +134,10 @@ export default function ParaphraseLab() {
               id="paraphrase-sample"
               value={selectedId}
               onChange={(e) => changeSample(e.target.value)}
-              className="w-full appearance-none rounded-xl border border-gray-200 bg-gray-50 bg-no-repeat py-3 pl-4 pr-12 text-sm"
-              style={{
-                backgroundImage:
-                  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")",
-                backgroundPosition: "right 1rem center",
-                backgroundSize: "1rem",
-              }}
+              className={selectClassName}
+              style={selectChevron}
             >
-              {paraphraseSamples.map((item) => (
+              {filteredSamples.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.title}
                 </option>
@@ -176,8 +233,7 @@ export default function ParaphraseLab() {
                 </div>
 
                 <div className="text-right">
-                  <p className="text-xs font-medium text-gray-500">AI score</p>
-                  <p className="mt-1 text-3xl font-bold tabular-nums">
+                  <p className="mt-5 text-3xl font-bold tabular-nums">
                     {aiPercentage}%
                   </p>
                 </div>
@@ -207,17 +263,20 @@ export default function ParaphraseLab() {
                 </span>
               </div>
 
-              {level !== 0 && (
-                <div className="mt-3 flex items-center justify-between gap-3">
-                  <span className="text-sm text-gray-600">
-                    AI score change from original
-                  </span>
-                  <span className="font-semibold tabular-nums">
-                    {scoreChange > 0 ? "+" : ""}
-                    {scoreChange.toFixed(1)} pp
-                  </span>
-                </div>
-              )}
+              <div
+                className={`mt-3 flex items-center justify-between gap-3 ${
+                  level === 0 ? "invisible" : ""
+                }`}
+                aria-hidden={level === 0}
+              >
+                <span className="text-sm text-gray-600">
+                  AI score change from original
+                </span>
+                <span className="font-semibold tabular-nums">
+                  {scoreChange > 0 ? "+" : ""}
+                  {scoreChange.toFixed(1)} pp
+                </span>
+              </div>
             </div>
 
             {/* Comparison chart */}
@@ -226,15 +285,33 @@ export default function ParaphraseLab() {
               activeLevel={level}
               onChangeLevel={changeLevel}
             />
+            <div className="mt-6 border-t border-gray-200 pt-6">
+              <h3 className="font-semibold">Domain-level robustness</h3>
+
+                <p className="mt-1 text-xs text-gray-500">
+                  See how often the model correctly identified AI-written text across {domainStats.sample_count} examples in this topic.
+                </p>
+                <div className="mt-4 grid grid-cols-3 gap-3">
+                  {[
+                    { label: "Original", value: domainStats.original },
+                    { label: "Light", value: domainStats.light },
+                    { label: "Heavy", value: domainStats.heavy },
+                  ].map(({ label, value }) => (
+                    <div
+                      key={label}
+                      className="rounded-xl border border-gray-200 bg-gray-50 p-3"
+                    >
+                      <p className="text-xs text-gray-500">{label}</p>
+
+                      <p className="mt-1 text-xl font-bold tabular-nums">
+                        {(value * 100).toFixed(1)}%
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
           </div>
         </div>
-
-        {/* Explanation */}
-        <p className="mt-6 text-xs leading-relaxed text-gray-500">
-          Demo mode: passages and model scores are illustrative. Paraphrasing
-          can change a detector&apos;s prediction without changing the original
-          source of the text.
-        </p>
       </div>
     </section>
   );
@@ -254,11 +331,7 @@ function ScoreChart({
   return (
     <div className="mt-6 border-t border-gray-200 pt-6">
       <h3 className="font-semibold">AI score comparison</h3>
-      <p className="mt-1 text-xs text-gray-500">
-        Select a bar to explore that version.
-      </p>
-
-      <div className="relative mt-6">
+      <div className="relative mt-10">
         {/* 50% classification threshold */}
         <div className="pointer-events-none absolute left-0 right-0 top-1/2 z-10 border-t border-dashed border-gray-400">
           <span className="absolute -top-5 right-0 text-[10px] text-gray-500">
@@ -316,5 +389,6 @@ function ScoreChart({
         ))}
       </div>
     </div>
+    
   );
 }
