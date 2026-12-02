@@ -18,7 +18,7 @@ const domains = [
 ];
 
 const selectClassName =
-  "w-full appearance-none rounded-xl border border-gray-200 bg-white bg-no-repeat py-3 pl-4 pr-12 text-sm font-semibold text-gray-900";
+  "w-full appearance-none rounded-xl border border-gray-200 bg-white bg-no-repeat py-3 pl-4 pr-12 text-sm font-bold text-gray-900";
 
 const selectChevron = {
   backgroundImage:

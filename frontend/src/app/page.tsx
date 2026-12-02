@@ -336,19 +336,13 @@ export default function Home() {
                   </summary>
                   <div className="mt-3 space-y-2 text-sm text-neutral-600">
                     <div className="flex justify-between gap-3 uppercase">
-                      <span>Model version</span>
+                      <span>Model</span>
                       <span className="text-right">{result.model_version}</span>
                     </div>
                     <div className="flex justify-between gap-3 uppercase">
                       <span>Classification threshold</span>
                       <span>{result.threshold}</span>
                     </div>
-                    <p className="pt-3 text-xs text-neutral-500 uppercase">
-                      Confidence reflects the model&apos;s output, not a
-                      calibrated probability of authorship. Predictions may be
-                      incorrect and should not be treated as proof of
-                      authorship.
-                    </p>
                   </div>
                 </details>
               </section>
