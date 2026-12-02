@@ -1,0 +1,1 @@
+Spot the Bot sample notebook, with a human-written and AI-generated answer side by side.
