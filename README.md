@@ -6,6 +6,8 @@ Using the Human ChatGPT Comparison Corpus (HC3), our team analyzed differences i
 
 Beyond classification accuracy, we investigated how well these models generalize to modern AI-generated text from ChatGPT, Claude, and Gemini. Our findings highlight both the strengths of text classification models and the challenges of detecting AI-generated content as language models continue to evolve.
 
+We also evaluated all nine trained detectors under varying levels of paraphrasing to investigate how changes in wording  and sentence structure affect detection reliability.
+
 ---
 
 ### 👥 **Team Members**
@@ -34,6 +36,8 @@ Beyond classification accuracy, we investigated how well these models generalize
 - Achieved approximately 99% validation accuracy with a TF-IDF feed-forward neural network, demonstrating strong classification performance on the original dataset.
 
 - Evaluated model generalization using a modern external dataset containing ChatGPT, Claude, and Gemini-generated text, including domain-level analysis to identify model strengths and limitations.
+
+- Conducted a comparative paraphrasing robustness evaluation across all nine trained detectors using 149 AI-generated responses across five domains and four evaluation conditions.
 
 - Built a lightweight, full-stack web application using Next.js and FastAPI to demonstrate AI-generated text detection through an interactive interface.
 - <a href="https://spot-the-bot-btt.vercel.app">View demo here</a>
@@ -201,7 +205,7 @@ These patterns describe our dataset; no single pattern proves that an answer was
 - **Evaluation Metrics:** Evaluated models using accuracy, precision, recall, F1-score, ROC-AUC, and confusion matrices.
 - **External Evaluation:** Evaluated model generalization on a modern dataset containing ChatGPT, Claude, and Gemini-generated text to investigate performance under dataset shift. [View dataset drift findings](docs/modern_dataset_drift_analysis_findings.md).
 - **Domain-Level Analysis:** Analyzed model performance across subject domains to identify strengths, weaknesses, and generalization limitations. [View domain-level analysis findings](docs/hc3_domain_evaluation_findings.md).
-
+- **Paraphrasing Robustness:** Evaluated all nine classifiers on a fixed, paired dataset of original and paraphrased AI-generated responses to assess detection reliability under linguistic changes. [View evaluation methodology](docs/hc3_paraphrase_evaluation_set.md).
 ---
 
 ## 📈 **Results & Key Findings**
@@ -344,7 +348,140 @@ To investigate whether answer length influenced classification performance, we e
 
 These findings highlight potential length-related dataset shortcuts, although length alone cannot be established as the cause of the observed performance differences.
 
+### Paraphrasing Robustness Evaluation
 
+We evaluated all nine trained detectors on 149 original
+AI-generated responses from the held-out HC3 test set across
+five domains. Each response was evaluated under four conditions:
+original, formatting-cleaned, lightly paraphrased, and heavily
+paraphrased.
+
+This experiment produced 5,364 predictions using the original
+trained model artifacts and classification decision rules.
+
+**Detection Robustness Across Paraphrasing Levels**
+
+![AI recall across paraphrasing levels for nine trained detectors](./docs/images/results/hc3_paraphrase_robustness_curve.png)
+
+| Model | Original | Original Clean | Light | Heavy |
+|---|---:|---:|---:|---:|
+| RoBERTa | 100.0% | 100.0% | 100.0% | 85.2% |
+| TF-IDF KNN | 98.0% | 98.0% | 93.3% | 69.8% |
+| Embeddings FFNN | 88.6% | 87.2% | 87.2% | 62.4% |
+| Embeddings Linear SVM | 88.6% | 87.2% | 86.6% | 61.1% |
+| Embeddings Logistic Regression | 87.2% | 85.2% | 84.6% | 60.4% |
+| TF-IDF Multinomial NB | 94.6% | 93.3% | 87.2% | 53.7% |
+| TF-IDF FFNN | 98.7% | 98.0% | 84.6% | 24.8% |
+| TF-IDF Logistic Regression | 98.7% | 98.7% | 84.6% | 19.5% |
+| TF-IDF Linear SVM | 98.7% | 98.7% | 81.9% | 16.8% |
+
+#### Topic-Level Paraphrasing Robustness
+
+The deployed TF-IDF FFNN was evaluated across five HC3
+domains to determine how detection performance changes
+within different subject areas.
+
+| Topic | Responses | Original | Cleaned | Light | Heavy |
+|---|---:|---:|---:|---:|---:|
+| Reddit ELI5 | 30 | 100.0% | 100.0% | 80.0% | 3.3% |
+| Finance | 30 | 100.0% | 100.0% | 96.7% | 43.3% |
+| Medicine | 30 | 100.0% | 100.0% | 100.0% | 56.7% |
+| Open QA | 29 | 96.6% | 93.1% | 65.5% | 10.3% |
+| Wiki CS/AI | 30 | 96.7% | 96.7% | 80.0% | 10.0% |
+| **Overall** | **149** | **98.7%** | **98.0%** | **84.6%** | **24.8%** |
+
+Results demonstrate substantial domain-level variation in
+paraphrasing robustness. However, with approximately 30
+responses per domain, these findings should be interpreted
+as descriptive trends.
+
+![Paraphrasing robustness across five HC3 domains](./docs/images/results/hc3_paraphrase_domain_heatmap.png)
+
+**Domain-Level Robustness**
+
+![Heavy paraphrasing recall across five domains and nine detectors](./docs/images/results/hc3_paraphrase_domain_heatmap.png)
+
+**Key findings:**
+
+- Detection robustness varied substantially across model
+  architectures and feature representations.
+- RoBERTa demonstrated the strongest overall robustness
+  in this experiment.
+- Strong performance on original HC3 responses did not
+  consistently translate into robustness under paraphrasing.
+- The formatting control produced relatively small changes
+  in recall compared with the paraphrasing conditions.
+
+**Important:** This evaluation contains exclusively
+AI-generated responses. Results measure AI recall rather
+than overall classification accuracy or human false-positive
+rates.
+
+**Source:** [Paraphrasing robustness notebook](notebooks/evaluation/hc3_paraphrase_robustness.ipynb) |
+[Evaluation methodology](docs/hc3_paraphrase_evaluation_set.md) |
+[Saved metrics](data/evaluation/hc3_paraphrase_metrics.csv)
+
+### Misclassification Analysis
+
+Despite achieving 98.95% accuracy on the HC3 held-out
+test set, the deployed TF-IDF FFNN misclassified 133
+responses.
+
+- **False negatives:** 67 AI-generated responses
+  classified as human.
+- **False positives:** 66 human-written responses
+  classified as AI.
+
+The following examples illustrate potential limitations
+of the deployed detector. Explanations are observations
+rather than experimentally established causes.
+
+| Text Excerpt | Topic | Actual | Predicted | AI Score | Failure Pattern | Possible Explanation |
+|---|---|---|---|---:|---|---|
+| "Isaac Newton died in 1727." | Open QA | AI | Human | 1.60% | Limited linguistic evidence | Very short factual response with few distinguishing linguistic features. |
+| "There are 23 districts in the Indian state of West Bengal." | Open QA | AI | Human | 0.77% | Limited linguistic evidence | Concise factual statement resembling a human-written answer. |
+| "Sure! In typography (the art and technique of arranging type), font size is typically measured in points." | Reddit ELI5 | AI | Human | 39.74% | Conversational style overlap | Conversational, educational explanation resembling human-written Reddit responses. |
+| "A zit is an infection of the pore. It typically forms when the pore is clogged..." | Reddit ELI5 | Human | AI | 90.98% | Conversational style overlap | Structured educational explanation resembling AI-generated content. |
+| "The 'Bernanke Twist' and 'Operation Twist' refer to two monetary policy actions taken by the Federal Reserve..." | Finance | AI | Human | 38.34% | Formal and technical style overlap | Detailed financial explanation containing domain-specific terminology. |
+| "Cyber-diplomacy is the evolution of public diplomacy to include and use the new platforms of communication in the 21st century." | Wiki CS/AI | Human | AI | 93.98% | Formal and technical style overlap | Formal academic writing resembles patterns associated with AI-generated content. |
+| "A Joint Committee is a term in politics that is used to refer to a committee made up of members of both chambers of a bicameral legislature." | Open QA | Human | AI | 69.93% | Formal and technical style overlap | Structured, definitional language overlaps with AI-generated responses. |
+| "Typically investing in only two securities is not a good idea when trying to spread risk." | Finance | Human | AI | 79.49% | Formal and technical style overlap | Formal financial advice and technical vocabulary. |
+
+#### Observed Failure Patterns
+
+1. **Limited linguistic evidence:** Short factual responses may
+   provide insufficient linguistic information for reliable
+   authorship classification.
+
+2. **Conversational style overlap:** Human-written and AI-generated
+   educational explanations can share similar conversational
+   characteristics, resulting in errors in both directions.
+
+3. **Formal and technical style overlap:** Academic, financial,
+   and technical explanations can exhibit similar vocabulary and
+   sentence structures regardless of authorship.
+
+These categories represent qualitative observations rather
+than experimentally established causes of misclassification.
+#### HC3 Misclassifications by Domain
+
+| Domain | Missed AI | Human Flagged as AI | Total Errors |
+|---|---:|---:|---:|
+| Reddit ELI5 | 27 | 34 | 61 |
+| Finance | 2 | 4 | 6 |
+| Medicine | 0 | 0 | 0 |
+| Open QA | 34 | 14 | 48 |
+| Wiki CS/AI | 4 | 14 | 18 |
+| **Total** | **67** | **66** | **133** |
+
+Open QA accounted for the largest number of missed
+AI-generated responses, while Reddit ELI5 accounted
+for the largest number of human false positives.
+Domain sample sizes vary, so raw error counts should
+be interpreted alongside domain-specific error rates.
+
+These observations suggest that misclassifications cannot
+be attributed to answer length alone.
 
 ---
 
