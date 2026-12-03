@@ -153,7 +153,7 @@ Ultimately, Spot the Bot aims to explore **not only whether AI-generated text ca
 
 ## 📊 **Data Exploration**
 
-Our [EDA notebook](notebooks/data/eda.ipynb) analyzes **67,232 training answers** from the updated HC3 cleaning and splitting pipeline. Here are some of the charts from our exploration.
+Our [EDA notebook](notebooks/data/eda.ipynb) analyzes **84,066 training answers** from the updated HC3 cleaning and splitting pipeline. Here are some of the charts from our exploration.
 
 **Dataset balance:** human answers make up about 68% of training, and Reddit ELI5 is the largest domain.
 
