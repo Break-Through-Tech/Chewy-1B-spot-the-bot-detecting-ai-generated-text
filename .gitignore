@@ -29,6 +29,12 @@ models/roberta/**/*.ckpt
 models/roberta/**/tokenizer.json
 models/roberta/**/vocab.json
 models/roberta/**/merges.txt
+models/roberta/**/tokenizer.model
+models/roberta/**/*.msgpack
+
+# Build-time RoBERTa download. Railway writes this into the image.
+backend/model/
+backend/.model/
 
 # Intermediate training checkpoints
 models/roberta/**/checkpoint-*/

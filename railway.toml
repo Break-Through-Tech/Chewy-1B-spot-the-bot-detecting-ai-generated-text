@@ -1,0 +1,11 @@
+# Railway reads this file from the repository root, not from the service root.
+# The builder is intentionally unset so the service stays on its current
+# automatic builder. The service root directory is backend, so the build
+# command runs there.
+
+[build]
+buildCommand = "python download_model.py"
+
+[deploy]
+healthcheckPath = "/health"
+healthcheckTimeout = 180
