@@ -217,7 +217,7 @@ export default function Home() {
                       setError("");
                     }}
                     rows={5}
-                    maxLength={20000}
+                    maxLength={2000}
                     placeholder="Paste a passage here to analyze..."
                     className="w-full resize-y bg-transparent text-sm leading-relaxed text-neutral-900 outline-none placeholder:text-neutral-400"
                   />
@@ -233,7 +233,7 @@ export default function Home() {
                     </button>
                     <span className="text-xs tabular-nums text-neutral-500">
                       {text.length.toLocaleString()}
-                      {" / 20,000"}
+                      {" / 2,000"}
                     </span>
                   </div>
                 </div>
@@ -335,9 +335,9 @@ export default function Home() {
                     Model details
                   </summary>
                   <div className="mt-3 space-y-2 text-sm text-neutral-600">
-                    <div className="flex justify-between gap-3 uppercase">
-                      <span>Model</span>
-                      <span className="text-right">{result.model_version}</span>
+                    <div className="flex justify-between gap-3">
+                      <span className="uppercase">Model</span>
+                      <span className="text-right">RoBERTa</span>
                     </div>
                     <div className="flex justify-between gap-3 uppercase">
                       <span>Classification threshold</span>
@@ -366,7 +366,7 @@ export default function Home() {
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-neutral-400">
                       {loading
-                        ? "The model is evaluating the text."
+                        ? "RoBERTa is evaluating the text."
                         : "Submit a passage to view its classification and model confidence."}
                     </p>
                   </div>
@@ -394,7 +394,7 @@ export default function Home() {
             {" · "}
             Break Through Tech Fall AI Studio
           </span>
-          <span>Experimental model · Predictions may be incorrect</span>
+          <span>Experimental RoBERTa model · Predictions may be incorrect</span>
         </div>
       </footer>
     </main>
