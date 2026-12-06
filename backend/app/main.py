@@ -1,15 +1,19 @@
 """FastAPI application for Chewy Spot the Bot."""
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
-from .inference import SpotTheBotPredictor
+
+from .inference import PassageTooLongError, RobertaPredictor
+
+MAX_CHARACTERS = 2000
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    app.state.predictor = SpotTheBotPredictor()  # Load exactly once per worker.
+    app.state.predictor = RobertaPredictor()  # Load exactly once per worker.
     yield
 
 
@@ -21,15 +25,16 @@ allowed_origins = ["http://localhost:3000"]
 if os.getenv("FRONTEND_ORIGIN"):
     allowed_origins.append(os.environ["FRONTEND_ORIGIN"].rstrip("/"))
 
-app.add_middleware(CORSMiddleware,
-                   allow_origins=allowed_origins,
-                   allow_methods=["POST", "GET"],
-                   allow_headers=["Content-Type"]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_methods=["POST", "GET"],
+    allow_headers=["Content-Type"],
 )
 
 
 class PredictRequest(BaseModel):
-    text: str = Field(min_length=1, max_length=20000)
+    text: str = Field(min_length=1, max_length=MAX_CHARACTERS)
 
 
 class PredictResponse(BaseModel):
@@ -41,12 +46,19 @@ class PredictResponse(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    predictor = app.state.predictor
+    return {
+        "status": "ok",
+        "model_version": predictor.model_version,
+        "revision": predictor.revision,
+    }
 
 
 @app.post("/predict", response_model=PredictResponse)
 def predict(request: PredictRequest):
     if not request.text.strip():
-        from fastapi import HTTPException
         raise HTTPException(status_code=422, detail="Text must not be blank")
-    return app.state.predictor.predict(request.text)
+    try:
+        return app.state.predictor.predict(request.text)
+    except PassageTooLongError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
