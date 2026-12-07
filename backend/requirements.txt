@@ -1,7 +1,9 @@
-# For repeatable deployment, replace ranges with tested exact versions and commit a lock file.
+# CPU wheel. torch==2.9.1+cpu is not published on PyPI.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
 fastapi>=0.115,<1
 uvicorn[standard]>=0.30,<1
 numpy>=1.26,<3
-scikit-learn>=1.5,<2
-joblib>=1.4,<2
-tensorflow>=2.18,<3
+torch==2.9.1+cpu; sys_platform == "linux"
+torch==2.9.1; sys_platform == "darwin"
+transformers==5.22.2

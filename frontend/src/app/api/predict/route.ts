@@ -21,9 +21,9 @@ export async function POST(request: Request) {
     );
   }
 
-  if (text.length > 20000) {
+  if (text.length > 2000) {
     return NextResponse.json(
-      { error: "Text exceeds 20,000 characters" },
+      { error: "Text exceeds 2,000 characters" },
       { status: 400 }
     );
   }
