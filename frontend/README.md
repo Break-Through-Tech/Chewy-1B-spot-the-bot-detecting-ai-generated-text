@@ -16,6 +16,25 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Paraphrase Lab generation
+
+The Paraphrase Lab can call an OpenAI-compatible chat-completions endpoint. Set
+these server-side environment variables in `frontend/.env.local` for local
+development and in the deployment environment for production:
+
+```env
+PARAPHRASE_API_URL=https://your-provider.example/v1/chat/completions
+PARAPHRASE_MODEL=your-model-name
+PARAPHRASE_API_KEY=
+```
+
+`PARAPHRASE_API_KEY` is optional for local or self-hosted endpoints that do not
+require authentication. Keep provider credentials out of client-side variables
+and source control. The detector score still uses the existing `FASTAPI_URL`
+service configuration. For public deployments, configure provider spending
+limits and deployment-level request rate limiting because generation can incur
+costs.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
