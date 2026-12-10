@@ -22,7 +22,7 @@ We also evaluated all nine trained detectors under varying levels of paraphrasin
 | Angelina Yeh      | @AngelinaY17    | Model Comparison                                                                                                                                                                                                   |
 | Leah Torres       | @lctorr         | Paraphrased AI test set construction and validation, paraphrase robustness evaluation of the TF-IDF FFNN model, paraphrased AI technical documentation, monthly milestone outline submissions.                                          |
 | Allyson Keightley | @akeight        | Project organization, dataset splitting and preparation, model development (FFNN, sentence embeddings, RoBERTa), hyperparameter tuning, cross-domain and external dataset evaluation, and demo development/deployment. |
-| Saim              | @SaimM2007      | TF-IDF KNN                                                                                                                                                                                                             |
+| Saim  Meher       | @SaimM2007      | TF-IDF KNN, training                                                                                                                                                                                                     |
 
 
 ---
