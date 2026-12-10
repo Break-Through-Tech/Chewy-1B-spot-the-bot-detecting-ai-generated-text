@@ -9,8 +9,8 @@ import { domainRobustness } from "@/data/domainRobustness";
 
 const levels = [
   { value: 0, label: "Original" },
-  { value: 1, label: "Lightly paraphrased" },
-  { value: 2, label: "Heavily paraphrased" },
+  { value: 1, label: "Light" },
+  { value: 2, label: "Heavy" },
 ] as const;
 
 const domains = [
@@ -31,12 +31,124 @@ const selectChevron = {
   backgroundSize: "1rem",
 };
 
+type TransformOptions = {
+  vocabulary: boolean;
+  sentenceLength: boolean;
+  sentenceStructure: boolean;
+};
+
+type LivePrediction = {
+  prediction: "AI" | "Human";
+  ai_score: number;
+};
+
+const transformationOptions: {
+  key: keyof TransformOptions;
+  label: string;
+  description: string;
+}[] = [
+  {
+    key: "vocabulary",
+    label: "Vocabulary substitutions",
+    description: "Use context-appropriate synonyms and alternative phrases.",
+  },
+  {
+    key: "sentenceLength",
+    label: "Sentence length changes",
+    description: "Split longer sentences or combine shorter ones.",
+  },
+  {
+    key: "sentenceStructure",
+    label: "Sentence restructuring",
+    description: "Rearrange sentence structure while preserving meaning.",
+  },
+];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function getErrorMessage(payload: unknown, fallback: string): string {
+  if (
+    isRecord(payload) &&
+    typeof payload.error === "string" &&
+    payload.error.trim()
+  ) {
+    return payload.error;
+  }
+  return fallback;
+}
+
+async function postJson(url: string, body: unknown): Promise<unknown> {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("The service returned an invalid response.");
+  }
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(payload, "The request failed."));
+  }
+
+  return payload;
+}
+
+function readGeneratedText(payload: unknown): string {
+  if (
+    isRecord(payload) &&
+    typeof payload.text === "string" &&
+    payload.text.trim()
+  ) {
+    return payload.text;
+  }
+  throw new Error("The paraphrasing service returned no passage.");
+}
+
+function readPrediction(payload: unknown): LivePrediction {
+  if (
+    isRecord(payload) &&
+    (payload.prediction === "AI" || payload.prediction === "Human") &&
+    typeof payload.ai_score === "number" &&
+    Number.isFinite(payload.ai_score) &&
+    payload.ai_score >= 0 &&
+    payload.ai_score <= 1
+  ) {
+    return {
+      prediction: payload.prediction,
+      ai_score: payload.ai_score,
+    };
+  }
+  throw new Error("The detector returned an invalid prediction.");
+}
+
 export default function ParaphraseLab() {
   const [selectedId, setSelectedId] = useState(paraphraseSamples[0].id);
-  const [level, setLevel] = useState<ParaphraseLevel>(0);
+  const [referenceLevel, setReferenceLevel] = useState<ParaphraseLevel>(0);
   const [selectedDomain, setSelectedDomain] = useState(
     paraphraseSamples[0].source
   );
+  const [sourceText, setSourceText] = useState(
+    paraphraseSamples[0].variants[0].text
+  );
+  const [intensity, setIntensity] = useState(50);
+  const [transformations, setTransformations] = useState<TransformOptions>({
+    vocabulary: true,
+    sentenceLength: true,
+    sentenceStructure: false,
+  });
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generatedText, setGeneratedText] = useState<string | null>(null);
+  const [livePrediction, setLivePrediction] = useState<LivePrediction | null>(
+    null
+  );
+  const [generationError, setGenerationError] = useState("");
   const domainStats =
     domainRobustness[selectedDomain as keyof typeof domainRobustness];
   
@@ -49,7 +161,7 @@ export default function ParaphraseLab() {
     paraphraseSamples[0];
 
   // Current passage and prediction data.
-  const current = sample.variants[level];
+  const current = sample.variants[referenceLevel];
 
   const isAI = current.prediction >= 1;
 
@@ -66,12 +178,22 @@ export default function ParaphraseLab() {
   const scoreChange = (current.ai_score - originalScore) * 100;
 
   function changeLevel(value: ParaphraseLevel) {
-    setLevel(value);
+    setReferenceLevel(value);
+  }
+
+  function clearLiveResult() {
+    setGeneratedText(null);
+    setLivePrediction(null);
+    setGenerationError("");
   }
 
   function changeSample(id: string) {
+    const nextSample =
+      paraphraseSamples.find((item) => item.id === id) ?? paraphraseSamples[0];
     setSelectedId(id);
-    setLevel(0);
+    setReferenceLevel(0);
+    setSourceText(nextSample.variants[0].text);
+    clearLiveResult();
   }
 
   function changeDomain(domain: string) {
@@ -86,14 +208,54 @@ export default function ParaphraseLab() {
     }
   }
 
+  function changeTransformation(
+    key: keyof TransformOptions,
+    enabled: boolean
+  ) {
+    setTransformations((currentOptions) => ({
+      ...currentOptions,
+      [key]: enabled,
+    }));
+    clearLiveResult();
+  }
+
+  async function generateAndScore() {
+    if (!sourceText.trim()) {
+      setGenerationError("Enter a passage to paraphrase.");
+      return;
+    }
+
+    clearLiveResult();
+    setIsGenerating(true);
+
+    try {
+      const generated = await postJson("/api/paraphrase", {
+        text: sourceText,
+        intensity,
+        transformations,
+      });
+      const resultText = readGeneratedText(generated);
+      setGeneratedText(resultText);
+
+      const prediction = await postJson("/api/predict", { text: resultText });
+      setLivePrediction(readPrediction(prediction));
+    } catch (error) {
+      setGenerationError(
+        error instanceof Error ? error.message : "Unable to process passage."
+      );
+    } finally {
+      setIsGenerating(false);
+    }
+  }
+
   return (
     <section id="paraphrase-lab">
       {/* Section heading */}
       <div className="mb-6">
         <h2 className="text-2xl font-bold">Paraphrase Lab</h2>
         <p className="mt-2 text-sm leading-relaxed text-gray-500">
-          Same meaning. Different words. Explore how different levels of
-          paraphrasing affect the model.
+          Choose how a passage changes, generate a paraphrase, and see how the
+          detector scores it.
         </p>
       </div>
 
@@ -111,6 +273,7 @@ export default function ParaphraseLab() {
             <select
               id="paraphrase-domain"
               value={selectedDomain}
+              disabled={isGenerating}
               onChange={(e) => changeDomain(e.target.value)}
               className={`mb-5 ${selectClassName}`}
               style={selectChevron}
@@ -133,6 +296,7 @@ export default function ParaphraseLab() {
             <select
               id="paraphrase-sample"
               value={selectedId}
+              disabled={isGenerating}
               onChange={(e) => changeSample(e.target.value)}
               className={selectClassName}
               style={selectChevron}
@@ -144,71 +308,251 @@ export default function ParaphraseLab() {
               ))}
             </select>
 
-            {/* Three-position slider */}
-            <div className="mt-8">
-              <div className="mb-5 flex items-center justify-between gap-3">
-                <label
-                  htmlFor="paraphrase-level"
-                  className="text-sm font-semibold"
-                >
-                  Paraphrasing level
-                </label>
-              </div>
+            <div className="mt-8 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:p-5">
+              <h3 className="text-sm font-semibold">Live paraphrasing</h3>
+              <p className="mt-1 text-xs leading-relaxed text-gray-500">
+                Edit the source passage, select transformations, and generate a
+                new version to score.
+              </p>
 
-              <input
-                id="paraphrase-level"
-                type="range"
-                min={0}
-                max={2}
-                step={1}
-                value={level}
-                aria-valuetext={current.label}
-                onChange={(e) =>
-                  changeLevel(Number(e.target.value) as ParaphraseLevel)
-                }
-                className="h-2 w-full cursor-pointer appearance-none rounded-full accent-[#415CF2]"
-                style={{
-                  background: `linear-gradient(to right, #445EF8 0%, #445EF8 ${level * 50}%, #e5e7eb ${level * 50}%, #e5e7eb 100%)`,
+              <label
+                htmlFor="paraphrase-source"
+                className="mb-2 mt-5 block text-sm font-medium"
+              >
+                Source passage
+              </label>
+              <textarea
+                id="paraphrase-source"
+                value={sourceText}
+                disabled={isGenerating}
+                maxLength={20000}
+                rows={7}
+                onChange={(event) => {
+                  setSourceText(event.target.value);
+                  clearLiveResult();
                 }}
+                className="w-full resize-y rounded-xl border border-gray-200 bg-white p-3 text-sm leading-6 text-gray-800 focus:border-[#415CF2] focus:outline-none focus:ring-2 focus:ring-[#415CF2]/20"
               />
+              <p className="mt-1 text-right text-xs tabular-nums text-gray-500">
+                {sourceText.length.toLocaleString()} / 20,000 characters
+              </p>
 
-              {/* Clickable slider labels */}
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {levels.map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => changeLevel(item.value)}
-                    aria-pressed={level === item.value}
-                    className={`text-xs leading-snug transition-colors ${
-                      item.value === 0
-                        ? "text-left"
-                        : item.value === 2
-                          ? "text-right"
-                          : "text-center"
-                    } ${
-                      level === item.value
-                        ? "font-semibold text-[#415CF2]"
-                        : "text-gray-400 hover:text-gray-700"
-                    }`}
+              <div className="mt-5">
+                <div className="flex items-center justify-between gap-3">
+                  <label
+                    htmlFor="live-paraphrase-intensity"
+                    className="text-sm font-semibold"
                   >
-                    {item.label}
-                  </button>
-                ))}
+                    Transformation intensity
+                  </label>
+                  <output
+                    htmlFor="live-paraphrase-intensity"
+                    className="text-sm font-semibold tabular-nums text-[#415CF2]"
+                  >
+                    {intensity}%
+                  </output>
+                </div>
+                <input
+                  id="live-paraphrase-intensity"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={intensity}
+                  disabled={isGenerating}
+                  aria-valuetext={`${intensity}% transformation intensity`}
+                  onChange={(event) => {
+                    setIntensity(Number(event.target.value));
+                    clearLiveResult();
+                  }}
+                  className="mt-3 h-2 w-full cursor-pointer appearance-none rounded-full accent-[#415CF2]"
+                  style={{
+                    background: `linear-gradient(to right, #445EF8 0%, #445EF8 ${intensity}%, #e5e7eb ${intensity}%, #e5e7eb 100%)`,
+                  }}
+                />
+                <div className="mt-2 flex justify-between text-xs text-gray-500">
+                  <span>Subtle</span>
+                  <span>Strong</span>
+                </div>
               </div>
+
+              <fieldset className="mt-5">
+                <legend className="text-sm font-semibold">
+                  Transformation types
+                </legend>
+                <div className="mt-2 space-y-2">
+                  {transformationOptions.map((option) => (
+                    <label
+                      key={option.key}
+                      className="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-200 bg-white p-3"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={transformations[option.key]}
+                        disabled={isGenerating}
+                        onChange={(event) =>
+                          changeTransformation(
+                            option.key,
+                            event.target.checked
+                          )
+                        }
+                        className="mt-0.5 size-4 accent-[#415CF2]"
+                      />
+                      <span>
+                        <span className="block text-sm font-medium">
+                          {option.label}
+                        </span>
+                        <span className="mt-0.5 block text-xs leading-relaxed text-gray-500">
+                          {option.description}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <button
+                type="button"
+                onClick={generateAndScore}
+                disabled={isGenerating || !sourceText.trim()}
+                className="mt-5 w-full rounded-xl bg-[#415CF2] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#344bd3] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isGenerating ? "Generating and scoring..." : "Generate & score"}
+              </button>
+
+              {generationError && (
+                <p className="mt-3 text-sm text-red-700" role="alert">
+                  {generationError}
+                </p>
+              )}
             </div>
 
-            {/* Passage card */}
-            <div className="mt-8 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:p-5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                {current.label} passage
-              </span>
-              <p
-                aria-live="polite"
-                className="mt-4 whitespace-pre-wrap text-sm leading-6 text-gray-700"
-              >
-                {current.text}
+            {generatedText && (
+              <div className="mt-5 space-y-4">
+                <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5">
+                  <h3 className="text-sm font-semibold">Generated passage</h3>
+                  <p
+                    aria-live="polite"
+                    className="mt-3 whitespace-pre-wrap text-sm leading-6 text-gray-700"
+                  >
+                    {generatedText}
+                  </p>
+                </div>
+
+                {livePrediction && (
+                  <div
+                    aria-live="polite"
+                    className={`rounded-xl border p-4 ${
+                      livePrediction.prediction === "AI"
+                        ? "border-blue-100 bg-[#8D9CF2]/10"
+                        : "border-lime-100 bg-[#DEF244]/15"
+                    }`}
+                  >
+                    <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                      Live detector prediction
+                    </p>
+                    <div className="mt-2 flex items-center justify-between gap-3">
+                      <span className="font-semibold">
+                        {livePrediction.prediction === "AI"
+                          ? "AI-generated"
+                          : "Human-written"}
+                      </span>
+                      <span className="text-xl font-bold tabular-nums">
+                        {(livePrediction.ai_score * 100).toFixed(1)}% AI score
+                      </span>
+                    </div>
+                    <div
+                      role="progressbar"
+                      aria-label="Live AI score"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={livePrediction.ai_score * 100}
+                      className="mt-3 h-2 overflow-hidden rounded-full bg-white"
+                    >
+                      <div
+                        className="h-full rounded-full bg-[#415CF2]"
+                        style={{
+                          width: `${livePrediction.ai_score * 100}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="mt-8 border-t border-gray-200 pt-6">
+              <h3 className="text-sm font-semibold">
+                Saved evaluation reference
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-gray-500">
+                Fixed examples for comparison; the live result above is
+                generated and scored for your selected transformations.
               </p>
+              <div className="mt-4">
+                <div className="mb-3 flex items-center justify-between gap-3">
+                <label
+                  htmlFor="paraphrase-level"
+                  className="text-sm font-medium"
+                >
+                  Reference condition
+                </label>
+                  <span className="text-sm font-semibold text-[#415CF2]">
+                    {current.label}
+                  </span>
+                </div>
+                <input
+                  id="paraphrase-level"
+                  type="range"
+                  min={0}
+                  max={2}
+                  step={1}
+                  value={referenceLevel}
+                  aria-valuetext={`${current.label} saved evaluation`}
+                  onChange={(event) => {
+                    const value = Number(event.target.value);
+                    changeLevel(value <= 0 ? 0 : value >= 2 ? 2 : 1);
+                  }}
+                  className="h-2 w-full cursor-pointer appearance-none rounded-full accent-[#415CF2]"
+                  style={{
+                    background: `linear-gradient(to right, #445EF8 0%, #445EF8 ${referenceLevel * 50}%, #e5e7eb ${referenceLevel * 50}%, #e5e7eb 100%)`,
+                  }}
+                />
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {levels.map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      onClick={() => changeLevel(item.value)}
+                      aria-pressed={referenceLevel === item.value}
+                      className={`text-xs leading-snug transition-colors ${
+                        item.value === 0
+                          ? "text-left"
+                          : item.value === 2
+                            ? "text-right"
+                            : "text-center"
+                      } ${
+                        referenceLevel === item.value
+                          ? "font-semibold text-[#415CF2]"
+                          : "text-gray-400 hover:text-gray-700"
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="mt-5 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:p-5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                  {current.label} reference passage
+                </span>
+                <p
+                  aria-live="polite"
+                  className="mt-3 whitespace-pre-wrap text-sm leading-6 text-gray-700"
+                >
+                  {current.text}
+                </p>
+              </div>
             </div>
           </div>
 
@@ -225,7 +569,7 @@ export default function ParaphraseLab() {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                    Model prediction
+                    Saved reference prediction
                   </p>
                   <h3 className="mt-2 text-xl font-bold sm:text-2xl">
                     {prediction}
@@ -265,9 +609,9 @@ export default function ParaphraseLab() {
 
               <div
                 className={`mt-3 flex items-center justify-between gap-3 ${
-                  level === 0 ? "invisible" : ""
+                  referenceLevel === 0 ? "invisible" : ""
                 }`}
-                aria-hidden={level === 0}
+                aria-hidden={referenceLevel === 0}
               >
                 <span className="text-sm text-gray-600">
                   AI score change from original
@@ -282,7 +626,7 @@ export default function ParaphraseLab() {
             {/* Comparison chart */}
             <ScoreChart
               variants={sample.variants}
-              activeLevel={level}
+              activeLevel={referenceLevel}
               onChangeLevel={changeLevel}
             />
             <div className="mt-6 border-t border-gray-200 pt-6">
